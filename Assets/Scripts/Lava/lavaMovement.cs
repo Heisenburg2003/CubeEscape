@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class lavaMovement : MonoBehaviour
 {
-    [SerializeField] private float lavaSpeed = 15f;
+    [SerializeField] private float lavaSpeed = 0.6f;
 
     void Update()
     {

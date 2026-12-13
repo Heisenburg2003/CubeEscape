@@ -1,52 +1,54 @@
-using System;
-using NUnit.Framework;
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Player{   
-public class PlayerMovement : MonoBehaviour
+namespace Player
+{
+    public class PlayerMovement : MonoBehaviour
     {
-        [SerializeField] InputAction jump; // space for jump
-        [SerializeField] InputAction left;
-        [SerializeField] InputAction right; 
-        [SerializeField] float fallMultiplier = 5f;
-        float airtimer; 
-        [SerializeField] float jumpForce = 5f;
-        [SerializeField] private float holdForce = 15f;
-        [SerializeField] private float maxHoldTime = 0.2f;
-        [SerializeField] float push = 5f;
+        [SerializeField] InputAction jump;   // space for jump
+        [SerializeField] InputAction left;   // A
+        [SerializeField] InputAction right;  // D
+        [SerializeField] float fallMultiplier = 4.5f;
+        [SerializeField] float jumpForce = 80f;
+        [SerializeField] private float holdForce = 18f;
+        [SerializeField] private float maxHoldTime = 0.5f;
+        [SerializeField] float push = 45f;
+        [SerializeField] float rotationSpeed = 850f;
+        [SerializeField] float rollPush = 8f;     // how far/fast the cube moves per roll, tune this
+        [SerializeField] int startDirection = 1;  // direction used if you jump before pressing A or D (-1 left, 1 right, 0 straight up)
 
         Rigidbody rb;
-        private float holdTimer;
-        private bool isHoldingJump;
+        float airtimer;
+        float holdTimer;
+        bool isHoldingJump;
         bool jumpRequest;
         bool leftKey;
         bool rightKey;
         bool isGrounded;
         bool isleftWall;
         bool isrightWall;
-        int jumpdirection;
+        int jumpdirection;   // last registered direction, stays until A or D changes it
         float targetRotationX;
-        float rotationSpeed = 720f;
-        
-      
-        
-        
+
+        // rolling
+        int rollDirection;
+        bool rollRequest;
+
         private void Awake()
         {
             rb = GetComponent<Rigidbody>();
 
-            if(rb == null)
+            if (rb == null)
             {
                 Debug.LogError("No rigidbody found!");
             }
             airtimer = 0f;
+            jumpdirection = startDirection;
         }
 
         private void OnEnable()
         {
-            jump.Enable(); 
+            jump.Enable();
             left.Enable();
             right.Enable();
         }
@@ -57,154 +59,168 @@ public class PlayerMovement : MonoBehaviour
             left.Disable();
             right.Disable();
         }
-        
+
+        bool IsRotationFinished()
+        {
+            return Quaternion.Angle(transform.rotation, Quaternion.Euler(targetRotationX, 0, 0)) < 1f;
+        }
+
+        void StartRoll(int dir)
+        {
+            targetRotationX += (dir == -1) ? 90f : -90f; // same rotation signs the jump uses
+            rollDirection = dir;
+            rollRequest = true;
+        }
+
         private void Update()
         {
-            
-            if(jump.WasPressedThisFrame() && isGrounded)
+            if (jump.WasPressedThisFrame() && isGrounded)
             {
                 jumpRequest = true;
-
-                Debug.Log(jumpRequest);
-                
             }
             if (jump.WasReleasedThisFrame())
             {
                 isHoldingJump = false;
             }
-            if(isGrounded){
-            if(left.IsPressed() && !isleftWall)
-            {
-                leftKey = true;
-                jumpdirection = -1;
-                
 
-            }
-            if(right.IsPressed() && !isrightWall)
+            if (isGrounded)
             {
-                rightKey = true;
-                jumpdirection = 1;
+                // clear stale key presses so only the registered direction is used
+                leftKey = false;
+                rightKey = false;
+
+                if (left.IsPressed() && !isleftWall)
+                {
+                    leftKey = true;
+                    jumpdirection = -1;   // register direction
+                    if (IsRotationFinished() && !jumpRequest) StartRoll(-1);
+                }
+                if (right.IsPressed() && !isrightWall)
+                {
+                    rightKey = true;
+                    jumpdirection = 1;    // register direction
+                    if (IsRotationFinished() && !jumpRequest) StartRoll(1);
+                }
             }
-            }
-            transform.rotation = Quaternion.RotateTowards(transform.rotation,Quaternion.Euler(targetRotationX,0,0),rotationSpeed * Time.deltaTime);
+
+            transform.rotation = Quaternion.RotateTowards(
+                transform.rotation,
+                Quaternion.Euler(targetRotationX, 0, 0),
+                rotationSpeed * Time.deltaTime);
         }
-            
 
         private void FixedUpdate()
         {
-            if(airtimer > 0 )
+            // rolling on the ground (A / D)
+            if (rollRequest)
             {
-                airtimer -= Time.fixedDeltaTime;
-                
-                if(airtimer < 0)
+                rollRequest = false;
+                if (isGrounded)
                 {
-                 airtimer = 0;
+                    // left = +Z, right = -Z, matching the air push
+                    Vector3 dir = new Vector3(0, 0, rollDirection == -1 ? 1 : -1);
+                    rb.AddForce(dir * rollPush, ForceMode.Impulse);
                 }
             }
-            if(airtimer <= 0 && rb.linearVelocity.y < 0 ) //initiate heavy fall 
+
+            if (airtimer > 0)
             {
-             rb.AddForce(Vector3.up * Physics.gravity.y * (fallMultiplier - 1),ForceMode.Acceleration ); 
+                airtimer -= Time.fixedDeltaTime;
+
+                if (airtimer < 0)
+                {
+                    airtimer = 0;
+                }
+            }
+            if (airtimer <= 0 && rb.linearVelocity.y < 0) // initiate heavy fall
+            {
+                rb.AddForce(Vector3.up * Physics.gravity.y * (fallMultiplier - 1), ForceMode.Acceleration);
             }
 
-            if(jumpRequest && isGrounded)
+            if (jumpRequest && isGrounded)
             {
-                jumpRequest = false; //key request reset 
+                jumpRequest = false; // key request reset
                 isGrounded = false;
-                rb.AddForce(Vector3.up* jumpForce,ForceMode.Impulse);
+                rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
 
                 isHoldingJump = true;
                 holdTimer = maxHoldTime;
-                // Debug.Log("jump!");
 
-                if(jumpdirection == -1)
+                // use the registered direction, even if A/D is not held right now
+                if (jumpdirection == -1)
                 {
-                targetRotationX += 90f;
-                Debug.Log("Target Rotation: " + targetRotationX);
-
+                    targetRotationX += 90f;
+                    leftKey = true;
+                    rightKey = false;
                 }
-                if(jumpdirection == 1)
+                else if (jumpdirection == 1)
                 {
-                targetRotationX -= 90f;
-                Debug.Log("Target Rotation: " + targetRotationX);
-
-                }   
-            }           
-                    
-
-if (isHoldingJump)
-{
-    if (jump.IsPressed() &&
-        holdTimer > 0f &&
-        rb.linearVelocity.y > 0f)
-    {
-        rb.AddForce(Vector3.up * holdForce, ForceMode.Acceleration);
-        holdTimer -= Time.fixedDeltaTime;
-    }
-
-    if (holdTimer <= 0f || !jump.IsPressed())
-    {
-        isHoldingJump = false;
-    }
-}
-            
-
-            if(leftKey && !isGrounded  && !isleftWall)
-            {
-                leftKey = false;  //key request reset
-                rb.AddForce(new Vector3(0,0,1)*push,ForceMode.Impulse);
-                // Debug.Log("go left!");
+                    targetRotationX -= 90f;
+                    rightKey = true;
+                    leftKey = false;
+                }
             }
-            if(rightKey && !isGrounded && !isrightWall)
+
+            if (isHoldingJump)
             {
-                rightKey = false;  //key request reset
-                rb.AddForce(new Vector3(0,0,-1)*push,ForceMode.Impulse);
-                // Debug.Log("go right!");
+                if (jump.IsPressed() &&
+                    holdTimer > 0f &&
+                    rb.linearVelocity.y > 0f)
+                {
+                    rb.AddForce(Vector3.up * holdForce, ForceMode.Acceleration);
+                    holdTimer -= Time.fixedDeltaTime;
+                }
+
+                if (holdTimer <= 0f || !jump.IsPressed())
+                {
+                    isHoldingJump = false;
+                }
             }
-            
+
+            if (leftKey && !isGrounded && !isleftWall)
+            {
+                leftKey = false; // key request reset
+                rb.AddForce(new Vector3(0, 0, 1) * push, ForceMode.Impulse);
+            }
+            if (rightKey && !isGrounded && !isrightWall)
+            {
+                rightKey = false; // key request reset
+                rb.AddForce(new Vector3(0, 0, -1) * push, ForceMode.Impulse);
+            }
         }
-
 
         private void OnCollisionEnter(Collision collision)
         {
-            if(collision.gameObject.CompareTag("ground"))
+            if (collision.gameObject.CompareTag("ground"))
             {
                 isGrounded = true;
-                // Debug.Log("is Grounded");
             }
-            if(collision.gameObject.CompareTag("left wall"))
+            if (collision.gameObject.CompareTag("left wall"))
             {
                 isleftWall = true;
-                // Debug.Log("contact with the left wall");
             }
-            if(collision.gameObject.CompareTag("right wall"))
+            if (collision.gameObject.CompareTag("right wall"))
             {
                 isrightWall = true;
-                // Debug.Log("contact with the right wall");
             }
         }
+
         private void OnCollisionExit(Collision collision)
         {
-            if(collision.gameObject.CompareTag("ground"))
+            if (collision.gameObject.CompareTag("ground"))
             {
                 isGrounded = false;
-                // Debug.Log("is not Grounded");
             }
-            if(collision.gameObject.CompareTag("left wall"))
+            if (collision.gameObject.CompareTag("left wall"))
             {
                 isleftWall = false;
-                // Debug.Log("bye bye left wall");
             }
-            if(collision.gameObject.CompareTag("right wall"))
+            if (collision.gameObject.CompareTag("right wall"))
             {
                 isrightWall = false;
-                // Debug.Log("bye bye right wall");
             }
         }
 
-
-
-
-      
         private void OnJump(InputAction.CallbackContext context)
         {
             Debug.Log("Jump is Pressed!");
