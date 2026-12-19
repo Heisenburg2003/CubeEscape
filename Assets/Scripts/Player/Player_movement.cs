@@ -16,6 +16,7 @@ namespace Player
         [SerializeField] float rotationSpeed = 850f;
         [SerializeField] float rollPush = 8f;     // how far/fast the cube moves per roll, tune this
         [SerializeField] int startDirection = 1;  // direction used if you jump before pressing A or D (-1 left, 1 right, 0 straight up)
+        [SerializeField] Transform visual;
 
         Rigidbody rb;
         float airtimer;
@@ -44,6 +45,12 @@ namespace Player
             }
             airtimer = 0f;
             jumpdirection = startDirection;
+
+            if(visual == null)
+            {
+                Debug.LogWarning("No Visual assigned,rotating the root object instead");
+                visual = transform;
+            }
         }
 
         private void OnEnable()
@@ -62,7 +69,7 @@ namespace Player
 
         bool IsRotationFinished()
         {
-            return Quaternion.Angle(transform.rotation, Quaternion.Euler(targetRotationX, 0, 0)) < 1f;
+            return Quaternion.Angle(visual.localRotation, Quaternion.Euler(targetRotationX, 0, 0)) < 1f;
         }
 
         void StartRoll(int dir)
@@ -102,9 +109,16 @@ namespace Player
                     if (IsRotationFinished() && !jumpRequest) StartRoll(1);
                 }
             }
+            if(!isGrounded)
+            { 
+                jumpRequest = false;
+                leftKey = false;
+                rightKey = false;
+            }
 
-            transform.rotation = Quaternion.RotateTowards(
-                transform.rotation,
+
+            visual.localRotation = Quaternion.RotateTowards(
+                visual.localRotation,
                 Quaternion.Euler(targetRotationX, 0, 0),
                 rotationSpeed * Time.deltaTime);
         }
@@ -150,14 +164,16 @@ namespace Player
                 if (jumpdirection == -1)
                 {
                     targetRotationX += 90f;
-                    leftKey = true;
-                    rightKey = false;
+                   
+                    if (!isleftWall)
+                    rb.AddForce(new Vector3(0, 0, 1) * push, ForceMode.Impulse);
                 }
                 else if (jumpdirection == 1)
                 {
                     targetRotationX -= 90f;
-                    rightKey = true;
-                    leftKey = false;
+                    
+                    if (!isrightWall)
+                    rb.AddForce(new Vector3(0, 0, -1) * push, ForceMode.Impulse);
                 }
             }
 
@@ -177,16 +193,7 @@ namespace Player
                 }
             }
 
-            if (leftKey && !isGrounded && !isleftWall)
-            {
-                leftKey = false; // key request reset
-                rb.AddForce(new Vector3(0, 0, 1) * push, ForceMode.Impulse);
-            }
-            if (rightKey && !isGrounded && !isrightWall)
-            {
-                rightKey = false; // key request reset
-                rb.AddForce(new Vector3(0, 0, -1) * push, ForceMode.Impulse);
-            }
+            
         }
 
         private void OnCollisionEnter(Collision collision)

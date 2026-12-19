@@ -43,7 +43,7 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 2
-  m_Color: {r: 0.8490566, g: 0.16420433, b: 0.16420433, a: 1}
+  m_Color: {r: 1, g: 0.94731724, b: 0, a: 1}
   m_Intensity: 10
   m_Range: 6.08
   m_SpotAngle: 30
@@ -141,6 +141,7 @@ GameObject:
   - component: {fileID: 8842849527960211704}
   - component: {fileID: 2587882062265205255}
   - component: {fileID: 8901453403082966124}
+  - component: {fileID: 5359054417666074446}
   m_Layer: 0
   m_Name: player
   m_TagString: Player
@@ -310,7 +311,10 @@ MonoBehaviour:
   holdForce: 18
   maxHoldTime: 0.5
   push: 45
-  rotationSpeed: 850
+  rotationSpeed: 750
+  rollPush: 90
+  startDirection: 1
+  visual: {fileID: 0}
 --- !u!54 &8901453403082966124
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -320,7 +324,7 @@ Rigidbody:
   m_GameObject: {fileID: 9092138573004435826}
   serializedVersion: 5
   m_Mass: 12
-  m_LinearDamping: 1.5
+  m_LinearDamping: 2
   m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
@@ -338,3 +342,15 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 114
   m_CollisionDetection: 0
+--- !u!114 &5359054417666074446
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9092138573004435826}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b9eb603b6e0335b49a2bfaeaabd678f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerDeath
