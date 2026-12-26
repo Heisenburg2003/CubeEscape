@@ -12,9 +12,10 @@ GameObject:
   - component: {fileID: 4247749862128021300}
   - component: {fileID: 4857195580133336530}
   - component: {fileID: 7237187961356376301}
+  - component: {fileID: 4612219216300356785}
   m_Layer: 0
   m_Name: slippery_platform
-  m_TagString: ground
+  m_TagString: slippery
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -27,7 +28,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2287352900313770012}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.33296695, y: -0.0022119952, z: 0.026603017, w: 0.94256055}
+  m_LocalRotation: {x: 0.33296648, y: -0.0022121037, z: 0.02660001, w: 0.9425608}
   m_LocalPosition: {x: -1770.91, y: 14.26, z: -146.5}
   m_LocalScale: {x: 1.3182, y: 0.4169071, z: 6.5003657}
   m_ConstrainProportionsScale: 0
@@ -67,7 +68,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: df682011b4ac4ce4a8f44a45dcb56b71, type: 2}
+  - {fileID: 2100000, guid: 2cbfe81e90f437242b4001b514c32697, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -112,3 +113,17 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &4612219216300356785
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2287352900313770012}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0437b29a0db7fc34e9de5c51ddeb2e10, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::scroll_tex
+  Scrollx: 0.5
+  Scrolly: 0.5

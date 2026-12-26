@@ -8,6 +8,7 @@ TagManager:
   - left wall
   - right wall
   - launcher
+  - slippery
   layers:
   - Default
   - TransparentFX

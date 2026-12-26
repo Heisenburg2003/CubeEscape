@@ -12,6 +12,7 @@ namespace Player
         [SerializeField] float jumpForce = 80f;
         [SerializeField] private float holdForce = 18f;
         [SerializeField] private float maxHoldTime = 0.5f;
+        [SerializeField] private float holdSideForce = 9f;   
         [SerializeField] float push = 45f;
         [SerializeField] float rotationSpeed = 850f;
         [SerializeField] float rollPush = 8f;     // how far/fast the cube moves per roll, tune this
@@ -31,6 +32,11 @@ namespace Player
         int jumpdirection;   // last registered direction, stays until A or D changes it
         float targetRotationX;
 
+        // contact flags, rebuilt every physics step from what the cube is actually touching
+        bool groundedThisStep;
+        bool leftWallThisStep;
+        bool rightWallThisStep;
+
         // rolling
         int rollDirection;
         bool rollRequest;
@@ -42,6 +48,10 @@ namespace Player
             if (rb == null)
             {
                 Debug.LogError("No rigidbody found!");
+            }
+            else
+            {
+                rb.sleepThreshold = 0f; // never sleep, so collision events keep arriving
             }
             airtimer = 0f;
             jumpdirection = startDirection;
@@ -125,6 +135,13 @@ namespace Player
 
         private void FixedUpdate()
         {
+            isGrounded = groundedThisStep && rb.linearVelocity.y < 0.5f;
+            isleftWall = leftWallThisStep;
+            isrightWall = rightWallThisStep;
+            groundedThisStep = false;
+            leftWallThisStep = false;
+            rightWallThisStep = false;
+
             // rolling on the ground (A / D)
             if (rollRequest)
             {
@@ -183,7 +200,14 @@ namespace Player
                     holdTimer > 0f &&
                     rb.linearVelocity.y > 0f)
                 {
-                    rb.AddForce(Vector3.up * holdForce, ForceMode.Acceleration);
+                    Vector3 boost = Vector3.up * holdForce;
+
+                    if (jumpdirection == -1 && !isleftWall)
+                    rb.AddForce(new Vector3(0, 0, 1) * holdSideForce);
+                    else if (jumpdirection == 1 && !isrightWall)
+                    rb.AddForce(new Vector3(0, 0, -1) * holdSideForce);
+
+                    rb.AddForce(boost, ForceMode.Acceleration);
                     holdTimer -= Time.fixedDeltaTime;
                 }
 
@@ -196,37 +220,22 @@ namespace Player
             
         }
 
-        private void OnCollisionEnter(Collision collision)
+        private void OnCollisionEnter(Collision collision) { CheckContacts(collision); }
+        private void OnCollisionStay(Collision collision)  { CheckContacts(collision); }
+        
+        private void CheckContacts(Collision collision)
         {
-            if (collision.gameObject.CompareTag("ground"))
+            for (int i = 0; i < collision.contactCount; i++)
             {
-                isGrounded = true;
-            }
-            if (collision.gameObject.CompareTag("left wall"))
-            {
-                isleftWall = true;
-            }
-            if (collision.gameObject.CompareTag("right wall"))
-            {
-                isrightWall = true;
+                Vector3 n = collision.GetContact(i).normal;
+                
+                if (n.y > 0.5f)       groundedThisStep = true;   // something under you
+                else if (n.z < -0.5f) leftWallThisStep = true;   // something on the left (+Z) side
+                else if (n.z > 0.5f)  rightWallThisStep = true;  // something on the right (-Z) side
             }
         }
 
-        private void OnCollisionExit(Collision collision)
-        {
-            if (collision.gameObject.CompareTag("ground"))
-            {
-                isGrounded = false;
-            }
-            if (collision.gameObject.CompareTag("left wall"))
-            {
-                isleftWall = false;
-            }
-            if (collision.gameObject.CompareTag("right wall"))
-            {
-                isrightWall = false;
-            }
-        }
+
 
         private void OnJump(InputAction.CallbackContext context)
         {
